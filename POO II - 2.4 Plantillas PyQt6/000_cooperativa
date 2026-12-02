@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QLabel,
                              QLineEdit, QTextEdit, QComboBox, QCheckBox,
                              QRadioButton, QPushButton, QTableWidget,
                              QTableWidgetItem, QVBoxLayout, QHBoxLayout,
-                             QFormLayout)
+                             QFormLayout, QMessageBox)
 
 app = QApplication(sys.argv)
 ventana = QMainWindow()
@@ -16,6 +16,7 @@ lbl_titulo = QLabel("REGISTRO DE SOCIOS")
 formulario = QFormLayout()
 txt_cedula = QLineEdit()
 txt_nombre = QLineEdit()
+txt_telefono = QLineEdit()
 txt_direccion = QTextEdit()
 txt_direccion.setFixedHeight(40)
 cbx_tipo_cuenta = QComboBox()
@@ -28,15 +29,19 @@ fila_genero.addWidget(rb_femenino)
 chk_terminos = QCheckBox("Acepto los terminos y condiciones")
 btn_guardar = QPushButton("Guardar socio")
 btn_limpiar = QPushButton("Limpiar formulario")
+btn_eliminar = QPushButton("Eliminar socio")
 fila_botones = QHBoxLayout()
 fila_botones.addWidget(btn_guardar)
 fila_botones.addWidget(btn_limpiar)
-tabla = QTableWidget(0, 5)
+fila_botones.addWidget(btn_eliminar)
+tabla = QTableWidget(0, 6)
 tabla.setHorizontalHeaderLabels(
-    ["Cedula", "Nombre", "Tipo de cuenta", "Genero", "Direccion"])
+    ["Cedula", "Nombre", "Telefono", "Tipo de cuenta", "Genero", "Direccion"])
+lbl_total = QLabel("Total de socios: 0")
 
 formulario.addRow(QLabel("Cedula:"), txt_cedula)
 formulario.addRow(QLabel("Nombre:"), txt_nombre)
+formulario.addRow(QLabel("Telefono:"), txt_telefono)
 formulario.addRow(QLabel("Direccion:"), txt_direccion)
 formulario.addRow(QLabel("Tipo de cuenta:"), cbx_tipo_cuenta)
 formulario.addRow(QLabel("Genero:"), fila_genero)
@@ -46,33 +51,52 @@ columna.addLayout(formulario)
 columna.addWidget(chk_terminos)
 columna.addLayout(fila_botones)
 columna.addWidget(tabla)
+columna.addWidget(lbl_total)
 
 def guardar_socio():
+    cedula = txt_cedula.text()
+    if len(cedula) != 10 or not cedula.isdigit():
+        QMessageBox.warning(
+            ventana, "Cedula no valida",
+            "La cedula debe tener exactamente 10 digitos.")
+        return
+
     fila = tabla.rowCount()
     tabla.insertRow(fila)
-    tabla.setItem(fila, 0, QTableWidgetItem(txt_cedula.text()))
+    tabla.setItem(fila, 0, QTableWidgetItem(cedula))
     tabla.setItem(fila, 1, QTableWidgetItem(txt_nombre.text()))
-    tabla.setItem(fila, 2, QTableWidgetItem(cbx_tipo_cuenta.currentText()))
+    tabla.setItem(fila, 2, QTableWidgetItem(txt_telefono.text()))
+    tabla.setItem(fila, 3, QTableWidgetItem(cbx_tipo_cuenta.currentText()))
+    
 
     genero = ""
     if rb_masculino.isChecked():
         genero = "Masculino"
     elif rb_femenino.isChecked():
         genero = "Femenino"
-    tabla.setItem(fila, 3, QTableWidgetItem(genero))
-    tabla.setItem(fila, 4, QTableWidgetItem(txt_direccion.toPlainText()))
+    tabla.setItem(fila, 4, QTableWidgetItem(genero))
+    tabla.setItem(fila, 5, QTableWidgetItem(txt_direccion.toPlainText()))
+    lbl_total.setText(f"Total de socios: {tabla.rowCount()}")
 
 def limpiar_formulario():
     txt_cedula.clear()
     txt_nombre.clear()
+    txt_telefono.clear()
     txt_direccion.clear()
     cbx_tipo_cuenta.setCurrentIndex(0)
     rb_masculino.setChecked(False)
     rb_femenino.setChecked(False)
     chk_terminos.setChecked(False)
 
+def eliminar_socio():
+    fila = tabla.currentRow()
+    if fila >= 0:
+        tabla.removeRow(fila)
+        lbl_total.setText(f"Total de socios: {tabla.rowCount()}")
+
 btn_guardar.clicked.connect(guardar_socio)
 btn_limpiar.clicked.connect(limpiar_formulario)
+btn_eliminar.clicked.connect(eliminar_socio)
 
 contenedor.setLayout(columna)
 ventana.setCentralWidget(contenedor)
